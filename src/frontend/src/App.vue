@@ -17,6 +17,7 @@ const presets = ref<DatasetPreset[]>([])
 const presetError = ref<string | null>(null)
 const currentTask = ref<TaskResult | null>(null)
 const taskError = ref<string | null>(null)
+const isDragging = ref(false)
 let pollInterval: any = null
 
 const toggleLanguage = () => {
@@ -44,16 +45,28 @@ onUnmounted(() => {
   if (pollInterval) clearInterval(pollInterval)
 })
 
+const processFile = (file: File) => {
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    const content = e.target?.result as string
+    dataset.value = parseCSV(content)
+    currentStep.value = 2
+  }
+  reader.readAsText(file)
+}
+
 const handleFileUpload = (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
-  if (file) {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      const content = e.target?.result as string
-      dataset.value = parseCSV(content)
-      currentStep.value = 2
-    }
-    reader.readAsText(file)
+  if (file) processFile(file)
+}
+
+const onDrop = (event: DragEvent) => {
+  isDragging.value = false
+  const file = event.dataTransfer?.files?.[0]
+  if (file && file.name.endsWith('.csv')) {
+    processFile(file)
+  } else if (file) {
+    alert("Please drop a valid CSV file.")
   }
 }
 
@@ -169,16 +182,30 @@ const algorithms = computed(() => [
         </div>
 
         <div class="max-w-4xl mx-auto">
-          <div class="border-4 border-dashed border-gray-200 rounded-3xl p-16 text-center bg-white hover:border-blue-400 transition-all group shadow-sm hover:shadow-xl relative overflow-hidden">
+          <div 
+            class="border-4 border-dashed rounded-3xl p-16 text-center bg-white transition-all group shadow-sm hover:shadow-xl relative overflow-hidden"
+            :class="isDragging ? 'border-blue-500 bg-blue-50/50 scale-[1.01]' : 'border-gray-200 hover:border-blue-400'"
+            @dragover.prevent="isDragging = true"
+            @dragleave="isDragging = false"
+            @drop.prevent="onDrop"
+          >
             <div class="absolute inset-0 bg-blue-50 opacity-0 group-hover:opacity-10 transition-opacity"></div>
             <input type="file" @change="handleFileUpload" class="hidden" id="file-upload" accept=".csv" />
             <label for="file-upload" class="cursor-pointer block relative z-10">
-              <div class="text-gray-400 group-hover:text-blue-500 transition-all transform group-hover:scale-110 mb-6">
+              <div 
+                class="transition-all transform mb-6"
+                :class="isDragging ? 'text-blue-600 scale-110' : 'text-gray-400 group-hover:text-blue-500 group-hover:scale-110'"
+              >
                 <svg class="w-20 h-20 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                 </svg>
               </div>
-              <p class="text-2xl font-bold text-gray-700 group-hover:text-blue-600 transition-colors">{{ t('steps.data.dropzone') }}</p>
+              <p 
+                class="text-2xl font-bold transition-colors"
+                :class="isDragging ? 'text-blue-700' : 'text-gray-700 group-hover:text-blue-600'"
+              >
+                {{ isDragging ? t('steps.data.dropzone') : t('steps.data.dropzone') }}
+              </p>
               <p class="text-gray-400 mt-2">{{ t('steps.data.browse') }}</p>
             </label>
           </div>
