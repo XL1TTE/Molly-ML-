@@ -136,27 +136,27 @@ export default {
   },
   algorithms: {
     kora: {
-      name: 'KORA',
+      name: 'KORA Algorithm',
       description: 'Pattern recognition using characteristic feature combinations.'
     },
     test: {
-      name: 'Test Algorithm',
-      description: 'Feature importance based on dead-end tests.'
+      name: 'Test Algorithm (Dead-end Tests)',
+      description: 'Feature importance based on dead-end test matrices.'
     },
     lad: {
-      name: 'LAD',
+      name: 'Logical Analysis of Data (LAD)',
       description: 'Logical Analysis of Data using Boolean functions.'
     },
     covering: {
-      name: 'Covering Sets',
-      description: 'Finding minimal covering feature sets.'
+      name: 'Greedy Sequential Covering Algorithm',
+      description: 'Finding minimal covering feature sets using greedy heuristic.'
     },
     id3: {
-      name: 'ID3 / C4.5',
-      description: 'Decision tree induction using entropy.'
+      name: 'ID3, C4.5 Algorithms',
+      description: 'Decision tree induction using entropy and information gain.'
     },
     fca: {
-      name: 'FCA',
+      name: 'Formal Concept Analysis (FCA)',
       description: 'Formal Concept Analysis and Hasse diagrams.'
     }
   }
