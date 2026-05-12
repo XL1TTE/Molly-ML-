@@ -8,9 +8,12 @@ from ..domain.interfaces import Dataset, IAlgorithmTrainer, AlgorithmModel
 from sklearn.datasets import load_iris, load_wine, load_breast_cancer
 import pandas as pd
 
+from sklearn.model_selection import train_test_split
+
 class TrainRequest(BaseModel):
     dataset: Dataset
     params: Dict[str, Any]
+    test_size: float = Field(0.0, ge=0.0, le=0.8)
 
 class TaskStatus(str, Enum):
     PENDING = "pending"
@@ -98,12 +101,34 @@ class AlgorithmService:
         self._tasks[task_id].status = TaskStatus.PROCESSING
         try:
             trainer = self._trainers.get(algorithm_name)
-            # Run the heavy CPU bound task in a thread pool to avoid blocking the event loop
             loop = asyncio.get_event_loop()
-            await loop.run_in_executor(None, model.train, trainer, request.dataset)
+            
+            # Prepare datasets
+            train_dataset = request.dataset
+            eval_dataset = request.dataset
+            
+            if request.test_size > 0:
+                train_data, test_data = train_test_split(
+                    request.dataset.data, 
+                    test_size=request.test_size, 
+                    random_state=42
+                )
+                train_dataset = Dataset(
+                    features=request.dataset.features,
+                    target=request.dataset.target,
+                    data=train_data
+                )
+                eval_dataset = Dataset(
+                    features=request.dataset.features,
+                    target=request.dataset.target,
+                    data=test_data
+                )
+            
+            # Run the heavy CPU bound task in a thread pool to avoid blocking the event loop
+            await loop.run_in_executor(None, model.train, trainer, train_dataset)
             
             if hasattr(model, 'predict'):
-                await loop.run_in_executor(None, self._calculate_metrics, model, request.dataset)
+                await loop.run_in_executor(None, self._calculate_metrics, model, eval_dataset)
             
             self._tasks[task_id].status = TaskStatus.COMPLETED
             self._tasks[task_id].result = model.model_dump()
@@ -117,16 +142,37 @@ class AlgorithmService:
         return self._tasks.get(task_id)
 
     def train(self, algorithm_name: str, model: AlgorithmModel, request: TrainRequest) -> None:
-        # Legacy synchronous method, now uses validation
+        # Legacy synchronous method, now updated for split
         trainer = self._trainers.get(algorithm_name)
         if not trainer:
             raise ValueError(f"Trainer for {algorithm_name} not found")
         
         trainer.validate(request.dataset, request.params)
-        model.train(trainer, request.dataset)
+        
+        train_dataset = request.dataset
+        eval_dataset = request.dataset
+        
+        if request.test_size > 0:
+            train_data, test_data = train_test_split(
+                request.dataset.data, 
+                test_size=request.test_size, 
+                random_state=42
+            )
+            train_dataset = Dataset(
+                features=request.dataset.features,
+                target=request.dataset.target,
+                data=train_data
+            )
+            eval_dataset = Dataset(
+                features=request.dataset.features,
+                target=request.dataset.target,
+                data=test_data
+            )
+
+        model.train(trainer, train_dataset)
         
         if hasattr(model, 'predict'):
-            self._calculate_metrics(model, request.dataset)
+            self._calculate_metrics(model, eval_dataset)
 
     def _calculate_metrics(self, model: AlgorithmModel, dataset: Dataset):
         # ... (rest of _calculate_metrics remains the same)

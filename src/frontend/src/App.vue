@@ -10,6 +10,7 @@ const { t, locale } = useI18n()
 const currentStep = ref(1)
 const dataset = ref<Dataset | null>(null)
 const selectedAlgorithm = ref<string | null>(null)
+const testSize = ref(0.2)
 const result = ref<any>(null)
 const loading = ref(false)
 const presets = ref<DatasetPreset[]>([])
@@ -83,7 +84,8 @@ const runAlgorithm = async (algo: string) => {
   try {
     const response = await axios.post(`${API_BASE}/algorithms/${algo}/train`, {
       dataset: dataset.value,
-      params: {}
+      params: {},
+      test_size: testSize.value
     })
     
     currentTask.value = response.data
@@ -236,6 +238,44 @@ const algorithms = computed(() => [
             <svg class="w-5 h-5 mr-2 transform group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
             {{ t('steps.algorithm.backBtn') }}
           </button>
+        </div>
+
+        <!-- Train/Test Split Selector -->
+        <div class="mb-12 bg-white p-8 rounded-[2rem] border border-gray-100 shadow-sm flex flex-col md:flex-row items-center gap-10 ring-1 ring-black/[0.05]">
+          <div class="flex-1 w-full">
+            <div class="flex justify-between items-end mb-6">
+              <div>
+                <h3 class="text-xl font-black text-gray-800 uppercase tracking-tight">{{ t('steps.algorithm.splitTitle') }}</h3>
+                <p class="text-gray-400 text-sm font-bold">{{ t('steps.algorithm.splitSubtitle') }}</p>
+              </div>
+              <div class="text-right">
+                <span class="text-3xl font-black text-blue-600">{{ Math.round(testSize * 100) }}%</span>
+                <span class="text-gray-400 font-bold text-sm ml-2">{{ t('steps.algorithm.testData') }}</span>
+              </div>
+            </div>
+            <input 
+              type="range" 
+              v-model.number="testSize" 
+              min="0" 
+              max="0.8" 
+              step="0.05" 
+              class="w-full h-3 bg-gray-100 rounded-lg appearance-none cursor-pointer accent-blue-600 hover:accent-blue-700 transition-all"
+            />
+            <div class="flex justify-between mt-4">
+              <span class="text-[10px] font-black text-gray-400 uppercase tracking-widest">{{ t('steps.algorithm.splitTrain') }} ({{ Math.round((1-testSize)*100) }}%)</span>
+              <span class="text-[10px] font-black text-gray-400 uppercase tracking-widest">{{ t('steps.algorithm.splitTest') }} ({{ Math.round(testSize*100) }}%)</span>
+            </div>
+          </div>
+          <div class="hidden md:block w-px h-16 bg-gray-100"></div>
+          <div class="flex items-center space-x-4">
+            <div class="p-3 bg-blue-50 rounded-2xl">
+              <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            </div>
+            <div>
+              <p class="text-xs font-black text-gray-400 uppercase tracking-widest">{{ t('steps.algorithm.splitInfoTitle') }}</p>
+              <p class="text-sm font-bold text-gray-700 leading-tight">{{ t('steps.algorithm.splitInfoText') }}</p>
+            </div>
+          </div>
         </div>
         
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

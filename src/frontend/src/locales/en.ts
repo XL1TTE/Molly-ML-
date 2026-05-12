@@ -22,7 +22,14 @@ export default {
     algorithm: {
       title: 'Choose Intelligence',
       subtitle: 'Select the logic to apply to your dataset.',
-      backBtn: 'Back to Data'
+      backBtn: 'Back to Data',
+      splitTitle: 'Data Split (Train/Test)',
+      splitSubtitle: 'Determine how much data is used for validation',
+      testData: 'Testing Data',
+      splitTrain: 'Training Set',
+      splitTest: 'Testing Set',
+      splitInfoTitle: 'Evaluation Method',
+      splitInfoText: 'The model trains on the training set and is evaluated on the unseen testing set.'
     },
     result: {
       title: 'Insight Report',
